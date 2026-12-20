@@ -77,7 +77,7 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}label.f>*{font-weigh
 <ol id="pub"><li>월드컵을 파일로 받습니다.<div><button id="pfile" class="go">링크용 파일 받기</button></div></li>
 <li>받은 파일을 GitHub 화면에 끌어다 놓고 초록색 Commit changes를 누릅니다.<div><a class="btn" target="_blank" rel="noopener" href="https://github.com/qogusqls/fixed-worldcup/upload/main/w">GitHub에 올리기</a></div></li>
 <li>링크를 복사해 보냅니다. <span class="dim" id="purl">1번을 먼저 눌러 주세요.</span><div><button id="plink" disabled>사진 포함 링크 복사</button></div></li></ol>
-<p class="dim">저장소 주인만 올릴 수 있고, 올린 사진은 누구나 볼 수 있습니다. 올린 뒤 고친 내용은 반영되지 않으니 1번부터 다시 해 주세요.</p>
+<p class="dim">저장소 주인만 올릴 수 있습니다. 파일은 암호화되어 링크를 가진 사람만 볼 수 있습니다. 올린 뒤 고친 내용은 반영되지 않으니 1번부터 다시 해 주세요.</p>
 <h2>코드로 불러오기</h2>
 <label class="f">공유 코드<textarea id="code" rows="3" spellcheck="false"></textarea></label>
 <div class="row"><button id="apply">코드 불러오기</button></div>
@@ -96,6 +96,14 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}label.f>*{font-weigh
 .vs>button:hover{filter:brightness(1.07)}
 .vs i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--yel);color:#17131f;font:normal 30px/72px "Black Han Sans",sans-serif;width:72px;height:72px;border-radius:50%;text-align:center;pointer-events:none}
 @media(max-width:560px) and (orientation:portrait){.vs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+.vs>.pic{padding:0;background:#0d0b11;color:#fff;position:relative;overflow:hidden;grid-template-rows:minmax(0,1fr)}
+.vs>.pic .big{position:absolute;left:0;right:0;bottom:0;padding:48px 14px 20px;background:linear-gradient(transparent,#000c);text-shadow:0 2px 6px #000}
+.vs>.pic.l{border-right:2px solid #000}
+.vs>button{overflow:hidden}
+.vs.go0,.vs.go1{pointer-events:none;transition:grid-template-columns .45s ease,grid-template-rows .45s ease}
+.vs.go0 i,.vs.go1 i{display:none}.vs.go0{grid-template-columns:1fr 0fr}.vs.go1{grid-template-columns:0fr 1fr}
+.vs.go0 #R,.vs.go1 #L{padding:0;opacity:0;transition:opacity .25s}
+@media(max-width:560px) and (orientation:portrait){.vs>.pic .big{text-align:left;padding:36px 14px 12px}.vs i{width:48px;height:48px;font-size:20px;line-height:48px}.vs.go0{grid-template:1fr 0fr/1fr}.vs.go1{grid-template:0fr 1fr/1fr}}
 #end{overflow:auto}
 .win{background:var(--yel);color:#17131f;text-align:center;padding:32px 16px;display:grid;gap:12px;justify-items:center}
 .win img{max-height:42vh;max-width:100%;border-radius:8px}.win .big{font-size:clamp(40px,9vw,88px)}.win button{border-color:#17131f}
@@ -209,20 +217,28 @@ function fromHash(){if(location.hash.startsWith('#WC1.')){const h=location.hash;
 addEventListener('hashchange',fromHash);
 $('load').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{take(JSON.parse(await f.text()))}catch{say('이 앱에서 저장한 파일이 아닙니다.')}};
 $('save').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({title:S.title,items:S.items.map(({name,img})=>({name,img})),size:S.size,mode:S.mode,seed:S.seed})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='worldcup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
-let pid='';
-const purl=()=>location.href.split(/[?#]/)[0]+'?w='+pid;
-$('pfile').onclick=()=>{if(order(S).length<2)return say('후보를 2개 이상 넣어 주세요.');
- const t=JSON.stringify({title:S.title,items:S.items.map(({name,img})=>({name,img})),size:S.size,mode:S.mode,seed:S.seed}),b=new Blob([t],{type:'application/json'});
+/* 링크의 # 뒤 열쇠로만 풀리게 암호화한다. 열쇠는 저장소나 서버로 전송되지 않는다 */
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+const ub=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const aes=(k,use)=>crypto.subtle.importKey('raw',k,'AES-GCM',false,[use]);
+async function seal(text){const k=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k,'encrypt'),new TextEncoder().encode(text));
+ return{key:b64(k).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),file:JSON.stringify({v:1,iv:b64(iv),d:b64(new Uint8Array(d))})}}
+async function unseal(o,key){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(o.iv)},await aes(ub(key),'decrypt'),ub(o.d))))}
+let pid='',pkey='';
+const purl=()=>location.href.split(/[?#]/)[0]+'?w='+pid+'#k='+pkey;
+$('pfile').onclick=async()=>{if(order(S).length<2)return say('후보를 2개 이상 넣어 주세요.');
+ const t=JSON.stringify({title:S.title,items:S.items.map(({name,img})=>({name,img})),size:S.size,mode:S.mode,seed:S.seed}),z=await seal(t),b=new Blob([z.file],{type:'application/json'});
  if(b.size>24e6)return say('사진이 너무 많아 GitHub에 올릴 수 없습니다. 후보를 줄여 주세요.');
- pid=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+ pkey=z.key;pid=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=pid+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
  $('purl').textContent=purl();$('plink').disabled=false;say(pid+'.json 파일을 받았습니다. 이름을 바꾸지 말고 올려 주세요.')};
 $('plink').onclick=async()=>{try{await navigator.clipboard.writeText(purl());say('복사했습니다. 올린 지 1~2분 뒤부터 열립니다.')}catch{say('위에 보이는 링크를 직접 복사해 주세요.')}};
 $('link').onclick=async()=>{const u=location.href.split('#')[0]+'#'+toCode();try{await navigator.clipboard.writeText(u);say('공유 링크를 복사했습니다.')}catch{$('code').value=u;$('code').select();say('아래 링크를 직접 복사해 주세요.')}};
 
 /* ---- 플레이 ---- */
-let lock=false;
-function drawPlay(){const r=replay(order(S),S.picks);lock=false;$('undo').disabled=!S.picks.length;
+let lock=false,pt;
+function drawPlay(){clearTimeout(pt);const r=replay(order(S),S.picks);lock=false;$('vs').className='vs';$('undo').disabled=!S.picks.length;
  $('vs').hidden=!!r.champ;$('end').hidden=!r.champ;
  const how=S.mode==='seed'?'시드 '+S.seed:'직접 지정한 대진';
  if(r.cur){$('rd').textContent=rname(r.n)+(r.n===2?'':` ${r.i+1}/${r.of}`);$('sub').textContent=`${S.title} · ${how}`;
@@ -231,7 +247,7 @@ function drawPlay(){const r=replay(order(S),S.picks);lock=false;$('undo').disabl
   $('win').innerHTML=pic(c)+`<div class="big">${esc(c.name)}</div><button id="cres">결과 복사</button>`;
   $('cres').onclick=async()=>{const f=r.log[r.log.length-1];try{await navigator.clipboard.writeText(`${S.title} (${rname(S.size)}, ${how})\n우승 ${c.name}\n준우승 ${f.l.name}`);say('결과를 복사했습니다.')}catch{say('복사할 수 없는 환경입니다.')}};
   $('log').innerHTML=[...new Set(r.log.map(g=>g.n))].reverse().map(n=>`<h2>${rname(n)}</h2>`+r.log.filter(g=>g.n===n).map(g=>`<p><b>${esc(g.w.name)}</b> <s>${esc(g.l.name)}</s></p>`).join('')).join('')}}
-function pick(i){if(lock||!S.playing||!replay(order(S),S.picks).cur)return;lock=true;S.picks.push(i);keep();setTimeout(drawPlay,120)}
+function pick(i){if(lock||!S.playing||!replay(order(S),S.picks).cur)return;lock=true;S.picks.push(i);keep();$('vs').classList.add('go'+i);clearTimeout(pt);pt=setTimeout(drawPlay,950)}
 $('L').onclick=()=>pick(0);$('R').onclick=()=>pick(1);
 $('start').onclick=()=>{S.playing=true;draw();scrollTo(0,0)};
 $('undo').onclick=()=>{S.picks.pop();draw()};
@@ -242,6 +258,7 @@ addEventListener('keydown',e=>{if(!S.playing||e.repeat||e.ctrlKey||e.metaKey)ret
 async function openShared(){
  $('setup').hidden=true;$('wait').hidden=false;$('exit').textContent='새로 만들기';let o;
  for(const u of['w/'+WID+'.json','https://raw.githubusercontent.com/qogusqls/fixed-worldcup/main/w/'+WID+'.json'])try{const q=await fetch(u);if(q.ok){o=await q.json();break}}catch{}
+ if(o?.d)try{o=await unseal(o,location.hash.slice(3))}catch{$('wmsg').textContent='링크가 잘렸습니다. 받은 링크를 끝까지 복사해 다시 열어 주세요.';return}
  let p=[];try{p=JSON.parse(localStorage.getItem(KEY)).picks}catch{}
  if(!o||!adopt({...o,picks:p,playing:true,sample:false})||order(S).length<2){$('wmsg').textContent='월드컵을 찾을 수 없습니다. 방금 올렸다면 1~2분 뒤에 새로고침해 주세요.';return}
  document.title=S.title||document.title;$('wait').hidden=true;draw()}
