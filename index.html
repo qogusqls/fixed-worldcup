@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>대진 고정 월드컵</title>
+<meta name="claude:search" content="이상형 월드컵 스타일의 토너먼트 웹앱. 후보와 이미지를 넣고, 시드 번호로 대진을 고정하거나 대진 순서를 직접 정한 뒤 둘 중 하나를 골라 우승자를 뽑는다. 빨강과 파랑이 맞붙는 화면. ideal type worldcup, bracket picker, PIKU 비슷한 게임.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15121c);--ink:light-dark(#17131f,#f5f1fa);--dim:light-dark(#5d5768,#b3abc0);--line:light-dark(#d9d4e0,#3b3547);--soft:light-dark(#f4f1f7,#211c2b);--red:#ff5a40;--onred:#1f0904;--blue:#1b49d6;--onblue:#fff;--yel:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:24px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:8px;background:transparent;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.35;cursor:default}
+.go{background:var(--yel);color:#17131f;border-color:#17131f}
+input[type=text],textarea,select{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px;box-shadow:0 0 0 2px #17131f}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:3px solid var(--yel)}
+.wrap{max-width:1200px;margin:auto;padding:0 max(4vw,16px)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dim{color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="setup">
+<style>
+.top{background:linear-gradient(105deg,var(--red) 0 58%,var(--blue) 58.2%);color:var(--onred);padding:26px 0}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.top h1{font-size:clamp(32px,6vw,52px);max-width:54%}.top button{font-size:18px;min-height:54px;padding-inline:24px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;padding-block:28px 56px}
+.cols section{display:grid;gap:14px;align-content:start}
+@media(max-width:680px){.cols{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:4px;font-weight:700;font-size:14px}label.f>*{font-weight:400;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#matches{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#matches li{display:grid;grid-template-columns:34px 1fr 1fr;align-items:stretch;gap:3px}
+#matches li>span{align-self:center;color:var(--dim);font-size:14px}
+.slot{border:0;border-radius:6px;min-height:44px;padding:4px 10px;font-weight:700;font-size:15px;justify-content:flex-start;gap:8px;text-align:start;opacity:1!important}
+.slot img{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:none}
+.l{background:var(--red);color:var(--onred)}.r{background:var(--blue);color:var(--onblue)}.slot.bye{background:var(--soft);color:var(--ink);grid-column:2/4}
+.slot.on{outline:4px solid var(--yel);outline-offset:-1px}
+#items{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--line)}
+#items li{display:grid;grid-template-columns:24px 44px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1.5px solid var(--line)}
+#items .th{width:44px;height:44px;border-radius:6px;background:var(--soft) center/cover;display:grid;place-items:center;cursor:pointer;font-size:13px;color:var(--dim);position:relative}
+#items .th:focus-within{outline:3px solid var(--yel)}
+#items .ic{border:0;padding:0;width:40px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#17131f;color:#fff;border:2px solid var(--yel);padding:10px 18px;border-radius:8px;z-index:9;max-width:90vw}
+</style>
+<div class="top"><div class="wrap"><h1>대진 고정 월드컵</h1><button class="go" id="start">시작하기</button></div></div>
+<div class="wrap cols">
+<section aria-label="대진">
+<h2>대진</h2>
+<label class="f">월드컵 제목<input type="text" id="title" maxlength="60"></label>
+<label class="f">라운드<select id="size"></select></label>
+<div class="seg"><button id="mSeed">시드로 고정</button><button id="mMan">순서 직접 지정</button></div>
+<div id="seedBox" style="display:grid;gap:8px"><label class="f">시드 (숫자나 글자)<input type="text" id="seed" maxlength="40" autocomplete="off"></label>
+<div class="row"><button id="newSeed">새 시드 뽑기</button><button id="freeze">이 대진을 직접 수정</button></div>
+<p class="dim">후보 이름, 라운드, 시드가 같으면 누가 언제 해도 대진이 같습니다.</p></div>
+<p class="dim" id="manBox">아래에서 두 후보를 차례로 누르면 자리가 바뀝니다. 다음 라운드는 1경기 승자와 2경기 승자가 만나는 식으로 이어집니다.</p>
+<ol id="matches"></ol>
+</section>
+<section aria-label="후보">
+<h2>후보 <span id="cnt"></span></h2>
+<p class="dim" id="sample">지금 들어 있는 음식 16개는 예시입니다. ‘전체 삭제’ 후 원하는 후보를 넣으세요.</p>
+<label class="f">이름으로 추가 (한 줄에 하나)<textarea id="bulk" rows="3"></textarea></label>
+<div class="row"><button id="add">이름 추가</button><label class="btn">이미지로 추가<input type="file" id="imgs" accept="image/*" multiple></label><button id="clear">전체 삭제</button><button id="undel" hidden>삭제 취소</button></div>
+<p class="dim">이미지는 파일 이름이 후보 이름이 됩니다. 네모 칸을 누르면 이미지를 넣거나 바꿀 수 있습니다.</p>
+<ul id="items"></ul>
+<h2>공유하고 불러오기</h2>
+<p class="dim">링크를 열면 같은 후보와 같은 대진이 바로 나옵니다. 링크와 코드에는 이름과 대진만 담깁니다. 이미지까지 옮기려면 파일로 저장하세요.</p>
+<div class="row"><button id="link" class="go">공유 링크 복사</button><button id="copy">공유 코드 복사</button><button id="save">파일로 저장</button><label class="btn">파일 불러오기<input type="file" id="load" accept=".json,application/json"></label></div>
+<label class="f">공유 코드<textarea id="code" rows="3" spellcheck="false"></textarea></label>
+<div class="row"><button id="apply">코드 불러오기</button></div>
+</section></div></main>
+
+<main id="play" hidden>
+<style>
+#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar{background:#17131f;color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px}
+.bar button{border-color:#fff}.bar .big{font-size:22px}.bar p{font-size:14px;color:#cfc8da}
+.vs{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.vs>button{border:0;border-radius:0;padding:16px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;place-items:center;height:100%}
+.vs>button:not(.pic){grid-template-rows:1fr}
+.vs img{width:100%;height:100%;object-fit:contain}
+.vs .big{font-size:clamp(28px,6vw,68px);text-align:center}.vs .pic .big{font-size:clamp(22px,4vw,40px)}
+.vs>button:hover{filter:brightness(1.07)}
+.vs i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--yel);color:#17131f;font:normal 30px/72px "Black Han Sans",sans-serif;width:72px;height:72px;border-radius:50%;text-align:center;pointer-events:none}
+@media(max-width:560px) and (orientation:portrait){.vs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+#end{overflow:auto}
+.win{background:var(--yel);color:#17131f;text-align:center;padding:32px 16px;display:grid;gap:12px;justify-items:center}
+.win img{max-height:42vh;max-width:100%;border-radius:8px}.win .big{font-size:clamp(40px,9vw,88px)}.win button{border-color:#17131f}
+#log{padding-block:24px 48px}#log h2{margin:20px 0 8px}#log p{padding:6px 0;border-bottom:1.5px solid var(--line)}#log s{color:var(--dim)}
+</style>
+<div class="bar"><div><div class="big" id="rd"></div><p id="sub"></p></div><div class="row"><button id="undo">되돌리기</button><button id="again">처음부터</button><button id="exit">설정</button></div></div>
+<div class="vs" id="vs"><button class="l" id="L"></button><button class="r" id="R"></button><i aria-hidden="true">VS</i></div>
+<div id="end" hidden><div class="win" id="win"></div><div class="wrap" id="log"></div></div>
+</main>
+<div id="msg" role="status" hidden></div>
+
+<script>{
+const $=i=>document.getElementById(i),KEY='fixed-worldcup-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let nid=1,sel=null,trash=null,tm;
+const mk=(name,img='')=>({id:nid++,name:String(name).trim().slice(0,60),img});
+const FOOD='치킨,피자,삼겹살,떡볶이,초밥,라면,햄버거,김치찌개,짜장면,돈까스,냉면,마라탕,파스타,갈비,쌀국수,비빔밥'.split(',');
+let S={title:'음식 월드컵',items:FOOD.map(n=>mk(n)),size:16,mode:'seed',seed:'2033',picks:[],playing:false,sample:true};
+const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,2800)};
+
+/* ---- 대진 로직 ---- */
+function rng(str){let h=2166136261;for(const c of str){h=Math.imul(h^c.codePointAt(0),16777619)}
+ return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function order(s){if(s.mode==='manual')return s.items.slice(0,s.size);
+ const a=[...s.items].sort((x,y)=>x.name<y.name?-1:x.name>y.name?1:0),r=rng(s.seed);
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a.slice(0,s.size)}
+function pairs(list){const n=list.length;let p=1;while(p*2<n)p*=2;const m=n-p,out=[];
+ for(let i=0;i<m;i++)out.push([list[2*i],list[2*i+1]]);return{m:out,bye:list.slice(2*m)}}
+function replay(list,picks){let k=0,log=[];
+ while(list.length>1){const{m,bye}=pairs(list),w=[],n=list.length;
+  for(let i=0;i<m.length;i++){if(k>=picks.length)return{cur:m[i],i,of:m.length,n,log};
+   const c=picks[k++]?1:0;w.push(m[i][c]);log.push({n,w:m[i][c],l:m[i][1-c]})}
+  list=[...w,...bye]}
+ return{champ:list[0],log}}
+const rname=n=>n===2?'결승':n===4?'준결승':n+'강';
+
+/* ---- 저장 ---- */
+let warned=false;
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;say('이미지가 많아 자동 저장이 안 됩니다. 파일로 저장해 두세요.')}}
+ window.claude?.hot?.snapshot?.(()=>({S}))}
+function adopt(o){if(!o||!Array.isArray(o.items))return false;
+ const seen=new Set(),it=[];
+ for(const x of o.items.slice(0,1024)){const i=mk(x?.name??'',/^data:image\/(jpeg|png|webp|gif);base64,/.test(x?.img)?x.img:'');if(i.name&&!seen.has(i.name)){seen.add(i.name);it.push(i)}}
+ S={title:String(o.title??'').slice(0,60),items:it,size:Number(o.size)||it.length,mode:o.mode==='manual'?'manual':'seed',seed:String(o.seed??'1').slice(0,40),picks:Array.isArray(o.picks)?o.picks.map(Number):[],playing:!!o.playing,sample:!!o.sample};
+ fix();return true}
+function sizes(){const n=S.items.length,a=[];for(let p=2;p<=n;p*=2)a.push(p);if(n>1&&!a.includes(n))a.push(n);return a}
+function fix(){const a=sizes();if(!a.includes(S.size))S.size=a.filter(x=>x<=S.size).pop()||a[0]||0}
+/* 대진에 영향이 있는 변경 */
+function changed(list=true){S.picks=[];S.sample=false;sel=null;fix();draw(list)}
+
+/* ---- 설정 화면 ---- */
+const pic=x=>x.img?`<img alt="" src="${esc(x.img)}">`:'';
+function drawMatches(){const o=order(S),{m,bye}=pairs(o),man=S.mode==='manual';
+ const b=(x,c)=>`<button class="slot ${c}${sel===x.id?' on':''}" data-id="${x.id}" ${man?'':'disabled'}>${pic(x)}<span>${esc(x.name)}</span></button>`;
+ $('matches').innerHTML=o.length<2?'<li style="display:block">후보를 2개 이상 넣으면 대진이 나옵니다.</li>':m.map((p,i)=>`<li><span>${i+1}</span>${b(p[0],'l')}${b(p[1],'r')}</li>`).join('')+bye.map(x=>`<li><span>부전</span>${b(x,'bye')}</li>`).join('');
+ $('start').disabled=o.length<2;$('start').textContent=S.picks.length?'이어서 하기':'시작하기'}
+function draw(list=true){
+ $('setup').hidden=S.playing;$('play').hidden=!S.playing;
+ if(S.playing){keep();return drawPlay()}
+ for(const k of['title','seed'])if($(k).value!==S[k])$(k).value=S[k];
+ const n=S.items.length;
+ $('size').innerHTML=sizes().map(p=>`<option value="${p}">${rname(p)}${p===n?(Math.log2(p)%1?' (전체, 일부 부전승)':' (전체)'):''}</option>`).join('');$('size').value=S.size;
+ $('mSeed').setAttribute('aria-pressed',S.mode==='seed');$('mMan').setAttribute('aria-pressed',S.mode==='manual');
+ $('seedBox').style.display=S.mode==='seed'?'grid':'none';$('manBox').hidden=S.mode==='seed';
+ $('cnt').textContent=n+'명';$('sample').hidden=!S.sample;$('undel').hidden=!trash;
+ if(list)$('items').innerHTML=S.items.map((x,i)=>`<li data-id="${x.id}"><span class="dim">${i+1}</span><label class="th">${x.img?'':'사진'}<input type="file" accept="image/*" id="p${x.id}" aria-label="${esc(x.name)} 이미지"></label><input type="text" id="n${x.id}" maxlength="60" value="${esc(x.name)}" aria-label="후보 이름"><span class="row" style="gap:0;flex-wrap:nowrap"><button class="ic" data-a="up" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="ic" data-a="dn" aria-label="아래로" ${i<n-1?'':'disabled'}>↓</button><button class="ic" data-a="rm" aria-label="삭제">×</button></span></li>`).join('');
+ if(list)S.items.forEach((x,i)=>{if(x.img)$('items').children[i].querySelector('.th').style.backgroundImage=`url("${x.img}")`});
+ drawMatches();keep()}
+const byId=id=>S.items.findIndex(x=>x.id===+id);
+const uniq=n=>{let k=n,i=2;while(S.items.some(x=>x.name===k))k=n+' '+i++;return k};
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+/* 전체 참가 중이었다면 후보가 늘어도 전체 참가 유지 */
+function grow(fn){const full=S.size===S.items.length||!S.size;fn();if(full)S.size=S.items.length;changed()}
+$('title').oninput=e=>{S.title=e.target.value;keep()};
+$('seed').oninput=e=>{S.seed=e.target.value;changed(false)};
+$('size').onchange=e=>{S.size=+e.target.value;changed(false)};
+$('newSeed').onclick=()=>{S.seed=String(Math.floor(Math.random()*900000)+100000);changed(false)};
+$('mSeed').onclick=()=>{if(S.mode!=='seed'){S.mode='seed';changed(false)}};
+$('mMan').onclick=()=>{if(S.mode!=='manual'){S.mode='manual';changed(false)}};
+$('freeze').onclick=()=>{const o=order(S),ids=new Set(o.map(x=>x.id));S.items=[...o,...S.items.filter(x=>!ids.has(x.id))];S.mode='manual';changed()};
+$('matches').onclick=e=>{const b=e.target.closest('.slot');if(!b||S.mode!=='manual')return;const id=+b.dataset.id;
+ if(sel===null||sel===id){sel=sel===id?null:id;return drawMatches()}
+ const a=byId(sel),c=byId(id);[S.items[a],S.items[c]]=[S.items[c],S.items[a]];changed()};
+$('add').onclick=()=>{const l=$('bulk').value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean);if(!l.length)return say('추가할 이름을 적어 주세요.');
+ let dup=0;grow(()=>l.forEach(n=>S.items.some(x=>x.name===n)?dup++:S.items.push(mk(n))));$('bulk').value='';say(`${l.length-dup}명 추가했습니다.${dup?` 중복 ${dup}명은 뺐습니다.`:''}`)};
+$('imgs').onchange=async e=>{const fs=[...e.target.files],add=[];e.target.value='';let bad=0;
+ for(const f of fs)try{add.push([f.name.replace(/\.[^.]+$/,'').normalize('NFC').trim()||'후보',await shrink(f)])}catch{bad++}
+ if(add.length)grow(()=>add.forEach(([n,i])=>S.items.push(mk(uniq(n.slice(0,50)),i))));if(bad)say(`${bad}개는 열 수 없는 이미지입니다.`)};
+$('clear').onclick=()=>{if(S.items.length){trash=S.items;S.items=[];S.size=0;changed()}};
+$('undel').onclick=()=>{const t=trash;trash=null;grow(()=>{S.items=[...t.filter(x=>!S.items.some(y=>y.name===x.name)),...S.items]})};
+$('items').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=byId(b.closest('li').dataset.id),a=b.dataset.a;
+ if(a==='rm')return grow(()=>S.items.splice(i,1));const j=a==='up'?i-1:i+1;[S.items[i],S.items[j]]=[S.items[j],S.items[i]];changed()};
+$('items').onchange=async e=>{const x=S.items[byId(e.target.closest('li').dataset.id)];
+ if(e.target.type==='file'){const f=e.target.files[0];if(f)try{x.img=await shrink(f);draw()}catch{say('열 수 없는 이미지입니다.')}return}
+ const v=e.target.value.trim();if(!v||v===x.name){e.target.value=x.name;return}x.name='';x.name=uniq(v);e.target.value=x.name;changed(false)};
+
+/* ---- 공유 ---- */
+const enc=s=>{let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+const toCode=()=>'WC1.'+enc(JSON.stringify({t:S.title,n:S.items.map(x=>x.name),z:S.size,m:S.mode,s:S.seed}));
+$('copy').onclick=async()=>{$('code').value=toCode();try{await navigator.clipboard.writeText($('code').value);say('공유 코드를 복사했습니다.')}catch{$('code').select();say('아래 코드를 직접 복사해 주세요.')}};
+function take(o){if(!adopt(o))throw 0;S.picks=[];S.playing=false;S.sample=false;trash=null;sel=null;draw();say('불러왔습니다.')}
+function useCode(t){try{const c=t.replace(/\s/g,'').replace(/^.*#/,'');if(!c.startsWith('WC1.'))throw 0;const o=JSON.parse(dec(c.slice(4))),old=new Map(S.items.map(x=>[x.name,x.img]));
+ take({title:o.t,items:o.n.map(n=>({name:n,img:old.get(n)||''})),size:o.z,mode:o.m,seed:o.s})}catch{say('코드를 읽을 수 없습니다. 끝까지 복사했는지 확인해 주세요.')}}
+$('apply').onclick=()=>useCode($('code').value);
+/* 링크로 열면 그 대진을 불러오고, 새로고침해도 진행 상황이 남도록 주소에서 코드를 지운다 */
+function fromHash(){if(location.hash.startsWith('#WC1.')){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);useCode(h)}}
+addEventListener('hashchange',fromHash);
+$('load').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{take(JSON.parse(await f.text()))}catch{say('이 앱에서 저장한 파일이 아닙니다.')}};
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({title:S.title,items:S.items.map(({name,img})=>({name,img})),size:S.size,mode:S.mode,seed:S.seed})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='worldcup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('link').onclick=async()=>{const u=location.href.split('#')[0]+'#'+toCode();try{await navigator.clipboard.writeText(u);say('공유 링크를 복사했습니다.')}catch{$('code').value=u;$('code').select();say('아래 링크를 직접 복사해 주세요.')}};
+
+/* ---- 플레이 ---- */
+let lock=false;
+function drawPlay(){const r=replay(order(S),S.picks);lock=false;$('undo').disabled=!S.picks.length;
+ $('vs').hidden=!!r.champ;$('end').hidden=!r.champ;
+ const how=S.mode==='seed'?'시드 '+S.seed:'직접 지정한 대진';
+ if(r.cur){$('rd').textContent=rname(r.n)+(r.n===2?'':` ${r.i+1}/${r.of}`);$('sub').textContent=`${S.title} · ${how}`;
+  [['L',0],['R',1]].forEach(([k,i])=>{const x=r.cur[i];$(k).classList.toggle('pic',!!x.img);$(k).innerHTML=pic(x)+`<span class="big">${esc(x.name)}</span>`})}
+ else{const c=r.champ;$('rd').textContent='우승';$('sub').textContent=`${S.title} · ${how}`;
+  $('win').innerHTML=pic(c)+`<div class="big">${esc(c.name)}</div><button id="cres">결과 복사</button>`;
+  $('cres').onclick=async()=>{const f=r.log[r.log.length-1];try{await navigator.clipboard.writeText(`${S.title} (${rname(S.size)}, ${how})\n우승 ${c.name}\n준우승 ${f.l.name}`);say('결과를 복사했습니다.')}catch{say('복사할 수 없는 환경입니다.')}};
+  $('log').innerHTML=[...new Set(r.log.map(g=>g.n))].reverse().map(n=>`<h2>${rname(n)}</h2>`+r.log.filter(g=>g.n===n).map(g=>`<p><b>${esc(g.w.name)}</b> <s>${esc(g.l.name)}</s></p>`).join('')).join('')}}
+function pick(i){if(lock||!S.playing||!replay(order(S),S.picks).cur)return;lock=true;S.picks.push(i);keep();setTimeout(drawPlay,120)}
+$('L').onclick=()=>pick(0);$('R').onclick=()=>pick(1);
+$('start').onclick=()=>{S.playing=true;draw();scrollTo(0,0)};
+$('undo').onclick=()=>{S.picks.pop();draw()};
+$('again').onclick=()=>{S.picks=[];draw()};
+$('exit').onclick=()=>{S.playing=false;if(replay(order(S),S.picks).champ)S.picks=[];draw()};
+addEventListener('keydown',e=>{if(!S.playing||e.repeat||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')pick(0);else if(e.key==='ArrowRight')pick(1);else if(e.key==='Backspace'&&S.picks.length){S.picks.pop();draw()}});
+
+const boot=d=>{let o=d?.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o)adopt(o);draw();fromHash()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot({});
+}</script></body></html>
